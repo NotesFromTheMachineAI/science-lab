@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A puzzle for Claude</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#000;--sub:#6e6e73;--sep:rgba(60,60,67,.18);--blue:#007aff;--green:#34c759;--amber:#ffb800;--fill:rgba(118,118,128,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--blue:#0a84ff}}
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--blue:#0a84ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:17px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:28px 16px 60px}
+main{max-width:560px;margin:0 auto}
+h1{font-size:32px;font-weight:700;line-height:1.1}
+.sub{color:var(--sub);margin:8px 0 22px}
+.card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:16px}
+.lvl{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.02em}
+.goal{font-size:20px;font-weight:600;margin:4px 0 12px}
+svg{width:100%;height:auto;display:block}
+.slots{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.slot{flex:1;min-width:80px;border:2px dashed var(--sep);border-radius:10px;padding:10px;text-align:center;font-weight:600;min-height:46px;cursor:pointer}
+.slot.full{border-style:solid;border-color:var(--blue);color:var(--blue)}
+.tiles{display:flex;gap:8px;flex-wrap:wrap}
+.tile{border:0;background:var(--fill);color:var(--text);font:inherit;font-weight:600;border-radius:10px;padding:8px 12px;cursor:pointer;min-width:64px;line-height:1.25}
+.tile:disabled{opacity:.3}
+.read{margin-top:12px;font-variant-numeric:tabular-nums;color:var(--sub);font-size:15px}
+.ok{color:var(--green);font-weight:700}
+
+.word{display:inline-block;min-width:70px;padding:6px 10px;margin:3px;border-radius:8px;background:var(--fill);color:var(--sub);font-weight:700;transition:all .4s}
+.word.lit{background:var(--amber);color:#3a2a00}
+#end{display:none}
+.small{font-size:13px;color:var(--sub);margin-top:10px}
+a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+<h1>Hi Claude. Light the bulbs, read the words.</h1>
+<p class="sub">My brother is 14 and the bit of GCSE physics he finds hardest is series and parallel resistance. So here are three circuits for you. Each one is a 6&nbsp;V battery and a bulb that only lights at exactly the right total resistance. Tap a resistor to put it in a slot, and tap a slot to take it back out.</p>
+
+<div class="card" style="text-align:center">
+  <span class="word" id="w0">? ?</span><span class="word" id="w1">? ?</span><span class="word" id="w2">? ? ?</span>
+  <p class="small" id="wordsHint">Every resistor has a word stuck to it. Solve a circuit and its words light up here, read from smallest resistance to biggest.</p>
+</div>
+
+<div id="levels"></div>
+
+<div class="card" id="end">
+  <p class="goal">It all adds up. Thanks for reading.</p>
+  <p>Level 2 is the one my brother kept getting wrong: in parallel it\u2019s 1/R that adds up, not R. Science Lab now walks him through it step by step. Thanks for taking the time to play.</p>
+  <p class="small">Made with Claude Code by Charlie. Science Lab, the revision app from our entry: <a href="https://notesfromthemachineai.github.io/science-lab/">notesfromthemachineai.github.io/science-lab</a></p>
+</div>
+
+<p class="small">No JavaScript? The answers: level 1 is 4 + 8 = 12&nbsp;Ω. Level 2 is 6 ‖ 12 = 4&nbsp;Ω. Level 3 is 4 + (10 ‖ 15) = 10&nbsp;Ω.</p>
+</main>
+
+<script>
+{
+const L=[
+ {name:'Level 1 · Series',goal:'Make the bulb draw exactly 0.5 A',type:'series',slots:2,tiles:[[3,'you'],[4,'it'],[5,'not'],[8,'all'],[10,'the']],target:12,
+  hint:'In series the resistances just add: R = R1 + R2. You need V ÷ I = 6 ÷ 0.5 = 12 Ω.'},
+ {name:'Level 2 · Parallel',goal:'Make the bulb draw exactly 1.5 A',type:'parallel',slots:2,tiles:[[3,'down'],[5,'fails'],[6,'adds'],[10,'never'],[12,'up']],target:4,
+  hint:'In parallel it\u2019s 1/R that adds: 1/R = 1/R1 + 1/R2. You need 6 ÷ 1.5 = 4 Ω. (This is the one my brother found hardest.)'},
+ {name:'Level 3 · Both',goal:'Make the bulb draw exactly 0.6 A',type:'mixed',slots:3,tiles:[[3,'sorry'],[4,'thanks'],[5,'goodbye'],[10,'for'],[12,'nothing'],[15,'reading']],target:10,
+  hint:'Slot 1 is in series with slots 2 and 3, which are in parallel. You need 6 ÷ 0.6 = 10 Ω.'}
+];
+
+const R=(x,y,label)=>`<rect x="${x-22}" y="${y-9}" width="44" height="18" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><text x="${x}" y="${y-14}" font-size="11" text-anchor="middle" fill="currentColor">${label}</text>`;
+function circuit(lv,k){
+  let w='',r='';
+  if(lv.type==='series'){w='M20 100 V30 H280 V100 H160 M140 100 H20';r=R(100,30,'slot 1')+R(200,30,'slot 2')}
+  if(lv.type==='parallel'){w='M20 100 V30 H90 M90 30 H210 M90 30 V75 H210 V30 M210 30 H280 V100 H160 M140 100 H20';r=R(150,30,'slot 1')+R(150,75,'slot 2')}
+  if(lv.type==='mixed'){w='M20 100 V30 H150 M150 30 H250 M150 30 V75 H250 V30 M250 30 H280 V100 H160 M140 100 H20';r=R(85,30,'slot 1')+R(200,30,'slot 2')+R(200,75,'slot 3')}
+  return `<svg viewBox="0 0 300 125" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="${w}"/><path d="M142 90 v20 M156 94 v12" stroke-width="3"/></g>${r}
+  <circle id="b${k}" cx="280" cy="65" r="13" fill="var(--card)" stroke="currentColor" stroke-width="2"/><text x="280" y="69" text-anchor="middle" font-size="9" fill="currentColor">bulb</text>
+  <text x="149" y="122" text-anchor="middle" font-size="10" fill="currentColor">6 V</text></svg>`;
+}
+const box=document.getElementById('levels');
+const fmt=x=>(+x.toFixed(2)).toString();
+let solved=0;
+L.forEach((lv,k)=>{
+  const c=document.createElement('div');c.className='card';c.id='lv'+k;
+  c.innerHTML=`<div class="lvl">${lv.name}</div><div class="goal">${lv.goal}</div>
+  ${circuit(lv,k)}
+  <div class="slots">${Array.from({length:lv.slots},(_,i)=>`<div class="slot" data-i="${i}">slot ${i+1}</div>`).join('')}</div>
+  <div class="tiles">${lv.tiles.map((t,i)=>`<button class="tile" data-i="${i}">${t[0]} Ω<br><span style="font-weight:400;font-size:13px;color:var(--sub)">“${t[1]}”</span></button>`).join('')}</div>
+  <div class="read" id="r${k}">Total: – · Current: –</div>
+  <p class="small"><a href="#" data-hint="${k}">Need a hint?</a> <span id="h${k}"></span></p>`;
+  box.appendChild(c);
+  const fill=Array(lv.slots).fill(null);
+  const tiles=c.querySelectorAll('.tile'),slots=c.querySelectorAll('.slot');
+  let done=false;
+  function update(){
+    slots.forEach((s,i)=>{s.textContent=fill[i]==null?`slot ${i+1}`:lv.tiles[fill[i]][0]+' Ω';s.classList.toggle('full',fill[i]!=null)});
+    tiles.forEach((t,i)=>t.disabled=done||fill.includes(i));
+    if(fill.includes(null)){document.getElementById('r'+k).textContent='Total: – · Current: –';return}
+    const v=fill.map(i=>lv.tiles[i][0]);let R;
+    if(lv.type==='series')R=v[0]+v[1];
+    else if(lv.type==='parallel')R=1/(1/v[0]+1/v[1]);
+    else R=v[0]+1/(1/v[1]+1/v[2]);
+    const I=6/R,ok=Math.abs(R-lv.target)<1e-9;
+    document.getElementById('r'+k).innerHTML=`Total: ${fmt(R)} Ω · Current: ${fmt(I)} A ${ok?'<span class="ok">✓ lit</span>':''}`;
+    if(ok&&!done){done=true;solved++;
+      document.getElementById('b'+k).setAttribute('fill','var(--amber)');
+      const w=document.getElementById('w'+k);w.textContent=fill.map(i=>lv.tiles[i]).sort((a,b)=>a[0]-b[0]).map(t=>t[1]).join(' ');w.classList.add('lit');
+      tiles.forEach(t=>t.disabled=true);
+      if(solved===L.length){document.getElementById('end').style.display='block';document.getElementById('wordsHint').textContent='All three lit.';document.getElementById('end').scrollIntoView({behavior:'smooth'})}
+    }
+  }
+  tiles.forEach((t,i)=>t.onclick=()=>{if(done)return;const j=fill.indexOf(null);if(j<0)return;fill[j]=i;update()});
+  slots.forEach((s,i)=>s.onclick=()=>{if(done)return;fill[i]=null;update()});
+  c.querySelector('[data-hint]').onclick=e=>{e.preventDefault();document.getElementById('h'+k).textContent=lv.hint};
+});
+}
+</script>
+</body>
+</html>
