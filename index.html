@@ -116,6 +116,24 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <div class="card"><div class="row" style="display:block" id="kWhy"></div></div>
 </section>
 
+
+<!-- ANSWERS -->
+<section class="page" id="p-answers">
+  <div class="sect" id="aProg"></div>
+  <div class="card"><div class="row" style="display:block;font-weight:600" id="aQ"></div></div>
+  <div class="sect">Your answer</div>
+  <div class="card"><textarea id="aIn" rows="5" placeholder="Write it like you would in the exam…" style="width:100%;border:0;background:transparent;color:var(--text);font:inherit;font-size:16px;padding:12px 16px;resize:vertical;outline:none"></textarea></div>
+  <button class="btn" id="aCheck">Check my answer</button>
+  <div id="aRes" style="display:none">
+    <div class="sect" id="aScore"></div>
+    <div class="card" id="aPts"></div>
+    <div class="sect">Model answer</div>
+    <div class="card"><div class="row" style="display:block" id="aModel"></div></div>
+    <div class="note">This checks your answer for the key points examiners look for. It isn't a real examiner, so compare your answer with the model answer too.</div>
+  </div>
+  <div style="display:flex;gap:10px"><button class="btn" id="aPrev" style="background:var(--fill);color:var(--text)">Previous</button><button class="btn" id="aNext">Next question</button></div>
+</section>
+
 <!-- QUIZ -->
 <section class="page" id="p-quiz">
   <div class="sect" id="qProg"></div>
@@ -131,6 +149,7 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <button data-p="moles"><svg viewBox="0 0 24 24"><path d="M9 2v6L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L15 8V2M8 2h8M7 14h10"/></svg>Moles</button>
   <button data-p="particles"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="16" cy="6" r="2.5"/><circle cx="12" cy="15" r="2.5"/><circle cx="18" cy="17" r="2"/><circle cx="6" cy="18" r="2"/></svg>Particles</button>
   <button data-p="carbon"><svg viewBox="0 0 24 24"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="2.2"/></svg>Carbon</button>
+  <button data-p="answers"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Answers</button>
   <button data-p="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Quiz</button>
 </nav>
 
@@ -140,7 +159,7 @@ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim
 const fmt=(x,d=2)=>{if(!isFinite(x))return '–';const r=+x.toPrecision(4);return Math.abs(r)>=1e4||Math.abs(r)<1e-3&&r!==0?r.toExponential(2):String(+r.toFixed(d))};
 
 /* ---------- navigation ---------- */
-const titles={circuits:["Circuits","Ohm's law, series and parallel"],moles:["Moles","Mass, Mr and concentration"],particles:["Particles","Particle model and changes of state"],carbon:["Carbon","Diamond, graphite, graphene and fullerenes"],quiz:["Quiz","GCSE physics and chemistry"]};
+const titles={circuits:["Circuits","Ohm's law, series and parallel"],moles:["Moles","Mass, Mr and concentration"],particles:["Particles","Particle model and changes of state"],carbon:["Carbon","Diamond, graphite, graphene and fullerenes"],answers:["Answers","Write an exam answer and check it"],quiz:["Quiz","GCSE physics and chemistry"]};
 let page='circuits';
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;page=b.dataset.p;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
@@ -338,6 +357,40 @@ function drawCarbon(t){
     gr.addColorStop(0,'#8e8e93');gr.addColorStop(1,'#1c1c1e');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill()}
 }
 
+
+/* ---------- exam answer checker: marks written answers against key marking points ---------- */
+const AQ=[
+{q:"Explain why graphite conducts electricity.",pts:[["Each carbon forms 3 covalent bonds",/(3|three)\s*(covalent\s*)?bonds|bonded to (3|three)/i],["One electron per carbon is delocalised (free)",/delocali[sz]|free electron|electrons? (are|is) free|mobile electron/i],["Delocalised electrons can move through the structure and carry charge",/(move|flow|travel).{0,40}(through|along|between|layers|structure)|carry.{0,10}(charge|current)/i]],
+ model:"Each carbon atom forms three covalent bonds, so one outer electron from each carbon is delocalised. These delocalised electrons can move through the structure (along the layers) and carry charge, so graphite conducts electricity."},
+{q:"Explain why diamond is very hard and has a very high melting point.",pts:[["Each carbon forms 4 covalent bonds",/(4|four)\s*(strong\s*)?(covalent\s*)?bonds|bonded to (4|four)/i],["Giant covalent structure / lattice",/giant|lattice|network|macromolecul/i],["Covalent bonds are strong",/strong/i],["Lots of energy needed to break many bonds",/(lot|lots|large amount|much|many).{0,30}(energy|bonds)|energy.{0,30}(break|overcome)/i]],
+ model:"Diamond is a giant covalent structure in which each carbon atom forms four strong covalent bonds. A lot of energy is needed to break these many strong bonds, so diamond is very hard and has a very high melting point."},
+{q:"Explain why graphite is soft and slippery.",pts:[["Graphite is made of layers",/layer/i],["Weak forces between the layers (no covalent bonds between them)",/weak.{0,30}(force|between)|intermolecular/i],["The layers can slide over each other",/slide|slip/i]],
+ model:"Graphite is made of layers of carbon atoms. There are only weak intermolecular forces between the layers, so the layers can slide over each other. This makes graphite soft and slippery."},
+{q:"Explain why diamond does not conduct electricity.",pts:[["All 4 outer electrons are used in covalent bonds",/(4|four|all).{0,40}(bond|used)/i],["No delocalised (free) electrons / no charged particles that can move",/no (free|delocali[sz]|mobile)|not.{0,20}(free|delocali[sz])|no charged particles/i]],
+ model:"Each carbon atom in diamond uses all four of its outer electrons to form covalent bonds. There are no delocalised electrons (or ions) free to move and carry charge, so diamond does not conduct electricity."},
+{q:"Explain why buckminsterfullerene (C₆₀) has a much lower melting point than diamond.",pts:[["C₆₀ is a simple molecular substance (separate molecules)",/molecul/i],["Only weak intermolecular forces between C₆₀ molecules",/weak.{0,30}(force|intermolecular|between)|intermolecular/i],["Little energy needed to overcome them",/(little|less|not much|small).{0,20}energy|easily overcome/i],["Diamond: many strong covalent bonds must be broken",/diamond.{0,80}(covalent|bonds|break)|break.{0,40}covalent/i]],
+ model:"C₆₀ is made of separate molecules with only weak intermolecular forces between them, so little energy is needed to overcome these forces. To melt diamond, many strong covalent bonds in its giant structure must be broken, which needs far more energy."},
+{q:"Explain why adding a second resistor in parallel decreases the total resistance of a circuit.",pts:[["It adds another path (branch) for the current",/(another|extra|more|second|additional|new).{0,15}(path|branch|route|way)/i],["The total current from the battery increases",/(total )?current.{0,30}(increase|go(es)? up|bigger|higher|more)|more current/i],["Same p.d., bigger current, so R = V ÷ I is smaller",/r\s*=\s*v\s*\/\s*i|v\s*=\s*i\s*[x×*]?\s*r|resistance\s*=\s*(p\.?d|voltage|potential)/i],["Total is less than the smallest resistor",/(less|smaller|lower) than (the )?(smallest|lowest|either|each)/i]],
+ model:"Adding a resistor in parallel gives the current another path to flow through. The p.d. across each branch stays the same, so the total current from the battery increases. Since R = V ÷ I, a bigger current for the same p.d. means a smaller total resistance, which is always less than the smallest individual resistor."},
+{q:"Describe how current, potential difference and resistance behave in a series circuit.",pts:[["Current is the same everywhere",/(current|it).{0,25}same|same current/i],["The p.d. from the supply is shared between components",/(p\.?d|potential difference|voltage).{0,40}(shared|split|divided|adds?)/i],["Total resistance is the sum: R = R1 + R2",/r1\s*\+\s*r2|add (up|together)|sum|total resistance.{0,20}(add|plus)/i]],
+ model:"In a series circuit the current is the same through every component. The potential difference of the supply is shared between the components. The total resistance is the sum of the individual resistances: R total = R1 + R2."},
+{q:"A 6 Ω and a 3 Ω resistor are connected in parallel. Calculate the total resistance. Show your working.",num:2,unit:"Ω",pts:[["Uses 1/R = 1/R1 + 1/R2",/1\s*\/\s*r|1\s*\/\s*6|1\s*\/\s*3/i],["Adds them: 1/6 + 1/3 = 1/2 (0.5)",/1\s*\/\s*2|0\.5|3\s*\/\s*6/i],["Flips it to get the final answer (2 Ω)",/NUM/]],
+ model:"1/R = 1/6 + 1/3 = 1/6 + 2/6 = 3/6 = 1/2. So R = 2 Ω. Check: 2 Ω is smaller than the smallest resistor (3 Ω) ✓"},
+{q:"Calculate the number of moles in 22 g of carbon dioxide (Mr of CO₂ = 44). Show your working.",num:0.5,unit:"mol",pts:[["Uses moles = mass ÷ Mr",/(mass|22).{0,6}(÷|\/|divided by).{0,6}(mr|44)|moles\s*=\s*mass/i],["Correct answer: 0.5 mol",/NUM/]],
+ model:"moles = mass ÷ Mr = 22 ÷ 44 = 0.5 mol"},
+{q:"Describe what happens to the particles when ice melts.",pts:[["Particles gain (kinetic) energy when heated",/energy|heat/i],["In the solid they vibrate in fixed positions",/vibrat|fixed position/i],["Forces between particles are overcome / weakened",/(overcome|break|weaken|loosen).{0,25}(force|bond|attraction)|(force|attraction).{0,25}(overcome|break|weaken)/i],["Particles can now move past each other (but stay close)",/move (past|around|over)|slide (past|over)|flow|move freely/i]],
+ model:"When ice is heated the particles gain energy and vibrate more about their fixed positions. At the melting point they have enough energy to overcome some of the forces holding them in place, so they can move past each other while still staying close together. The ice becomes liquid water."}
+];
+let ai=0;
+function showA(){const a=AQ[ai];$('aProg').textContent=`Question ${ai+1} of ${AQ.length} · ${a.pts.length} mark${a.pts.length>1?'s':''}`;$('aQ').textContent=a.q;$('aIn').value='';$('aRes').style.display='none';$('aPrev').disabled=ai===0;$('aPrev').style.opacity=ai===0?.4:1}
+$('aCheck').onclick=()=>{const a=AQ[ai],t=$('aIn').value;if(!t.trim()){$('aIn').focus();return}
+  const nums=(t.match(/-?\d+(\.\d+)?/g)||[]).map(Number),numOK=a.num!==undefined&&nums.some(n=>Math.abs(n-a.num)<1e-6);
+  let got=0;const rows=a.pts.map(([label,re])=>{const ok=re.source==='NUM'?numOK:re.test(t);if(ok)got++;
+    return `<div class="row"><label>${label}</label><span style="font-weight:700;color:${ok?'var(--green)':'var(--red)'}">${ok?'✓':'✗'}</span></div>`});
+  $('aScore').textContent=`You got ${got} of ${a.pts.length} marking points`;$('aPts').innerHTML=rows.join('');$('aModel').textContent=a.model;$('aRes').style.display='block';$('aRes').scrollIntoView({behavior:'smooth',block:'start'})};
+$('aNext').onclick=()=>{ai=(ai+1)%AQ.length;showA();scrollTo(0,0)};
+$('aPrev').onclick=()=>{if(ai>0){ai--;showA();scrollTo(0,0)}};
+
 /* ---------- quiz ---------- */
 const Q=[
 ["What is the equation linking potential difference, current and resistance?",["V = I × R","V = I ÷ R","V = R ÷ I","V = I + R"],0,"Ohm's law: V = IR. Rearranged: I = V/R and R = V/I."],
@@ -384,7 +437,7 @@ function showQ(){
 let lastT=0;
 function loop(t){requestAnimationFrame(loop);if(document.hidden||t-lastT<33)return;lastT=t;
   if(page==='circuits')drawCircuit(t);else if(page==='carbon')drawCarbon(t);else if(page==='particles'){stateChanged();drawParticles()}}
-sizeCanvases();calcCircuit();solveMass();updParticleText();showCarbon();startQuiz();requestAnimationFrame(loop);
+sizeCanvases();calcCircuit();solveMass();updParticleText();showCarbon();showA();startQuiz();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
