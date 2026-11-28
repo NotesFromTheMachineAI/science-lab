@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science Lab</title>
+<style>
+:root{
+  --bg:#f2f2f7;--card:#fff;--text:#000;--sub:#6e6e73;--sep:rgba(60,60,67,.18);
+  --blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--purple:#af52de;--fill:rgba(118,118,128,.12);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--blue:#0a84ff}}
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--text:#fff;--sub:#98989f;--sep:rgba(84,84,88,.6);--fill:rgba(118,118,128,.24);--blue:#0a84ff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:90px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:14px 20px 8px}
+h1{font-size:34px;font-weight:700;letter-spacing:.2px}
+.sub{color:var(--sub);font-size:15px}
+.page{display:none;padding:4px 16px 16px;max-width:760px;margin:0 auto}
+.page.on{display:block}
+.sect{color:var(--sub);font-size:13px;text-transform:uppercase;margin:18px 16px 6px}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;min-height:44px}
+.row+.row{border-top:.5px solid var(--sep)}
+.row label{flex:1}
+.val{color:var(--sub);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:12px 0}
+.seg button{flex:1;border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;padding:6px;border-radius:7px}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
+canvas{display:block;width:100%;background:var(--card);border-radius:12px}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.note{color:var(--sub);font-size:13px;padding:8px 16px}
+select,input[type=number]{font:inherit;color:var(--text);background:var(--fill);border:0;border-radius:8px;padding:6px 10px;max-width:60%;text-align:right}
+.btn{display:block;width:100%;border:0;background:var(--blue);color:#fff;font:inherit;font-weight:600;padding:13px;border-radius:12px;margin-top:14px}
+.opt{display:block;width:100%;text-align:left;border:0;background:var(--card);color:var(--text);font:inherit;padding:13px 16px}
+.opt+.opt{border-top:.5px solid var(--sep)}
+.opt.right{background:color-mix(in srgb,var(--green) 22%,var(--card))}
+.opt.wrong{background:color-mix(in srgb,var(--red) 22%,var(--card))}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding:6px 0 10px}
+nav button{flex:1;border:0;background:none;color:var(--sub);font:inherit;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.on{color:var(--blue)}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+</style>
+</head>
+<body>
+<header><h1 id="title">Circuits</h1><div class="sub" id="subtitle">Ohm's law, series and parallel</div></header>
+
+<!-- CIRCUITS -->
+<section class="page on" id="p-circuits">
+  <div class="seg" id="cMode"><button class="on" data-m="series">Series</button><button data-m="parallel">Parallel</button></div>
+  <canvas id="cv" height="230"></canvas>
+  <div class="sect">Controls</div>
+  <div class="card">
+    <div class="row"><label>Battery voltage</label><span class="val" id="vV">6.0 V</span></div>
+    <div class="row"><input type="range" id="V" min="1" max="12" step="0.5" value="6"></div>
+    <div class="row"><label>Resistor R1</label><span class="val" id="vR1">10 Ω</span></div>
+    <div class="row"><input type="range" id="R1" min="1" max="50" step="1" value="10"></div>
+    <div class="row"><label>Resistor R2</label><span class="val" id="vR2">20 Ω</span></div>
+    <div class="row"><input type="range" id="R2" min="1" max="50" step="1" value="20"></div>
+  </div>
+  <div class="sect">Readings</div>
+  <div class="card" id="cOut"></div>
+  <div class="note" id="cNote"></div>
+  <div class="sect" id="cWhyHead">Working it out</div>
+  <div class="card"><div class="row" style="display:block;line-height:1.55;font-size:16px" id="cWhy"></div></div>
+  <div class="note" id="cTip"></div>
+</section>
+
+<!-- MOLES -->
+<section class="page" id="p-moles">
+  <div class="seg" id="mMode"><button class="on" data-m="mass">Mass ⇄ moles</button><button data-m="conc">Concentration</button></div>
+  <div id="mMass">
+    <div class="card">
+      <div class="row"><label>Substance</label><select id="sub"></select></div>
+      <div class="row"><label>Mr (g/mol)</label><input type="number" id="Mr" step="0.1"></div>
+      <div class="row"><label>Mass (g)</label><input type="number" id="mass" step="any" placeholder="?"></div>
+      <div class="row"><label>Moles (mol)</label><input type="number" id="mol" step="any" placeholder="?"></div>
+    </div>
+    <div class="note">Fill in any two of Mr, mass and moles. The third is worked out.</div>
+  </div>
+  <div id="mConc" style="display:none">
+    <div class="card">
+      <div class="row"><label>Moles (mol)</label><input type="number" id="cn" step="any" placeholder="?"></div>
+      <div class="row"><label>Volume (cm³)</label><input type="number" id="cvol" step="any" placeholder="?"></div>
+      <div class="row"><label>Concentration (mol/dm³)</label><input type="number" id="cc" step="any" placeholder="?"></div>
+    </div>
+    <div class="note">Fill in any two. Remember: divide cm³ by 1000 to get dm³.</div>
+  </div>
+  <div class="sect">Working</div>
+  <div class="card"><div class="row formula" id="mWork" style="display:block">Enter two values.</div></div>
+</section>
+
+<!-- PARTICLES -->
+<section class="page" id="p-particles">
+  <canvas id="pv" height="260"></canvas>
+  <div class="sect">Temperature</div>
+  <div class="card">
+    <div class="row"><label>Temperature</label><span class="val" id="vT">20 °C</span></div>
+    <div class="row"><input type="range" id="T" min="-50" max="150" step="1" value="20"></div>
+    <div class="row"><label>State (water)</label><span class="big" id="state" style="font-size:20px">Liquid</span></div>
+  </div>
+  <div class="note" id="pNote"></div>
+</section>
+
+
+<!-- CARBON -->
+<section class="page" id="p-carbon">
+  <div class="seg" id="kMode"><button class="on" data-m="diamond">Diamond</button><button data-m="graphite">Graphite</button><button data-m="graphene">Graphene</button><button data-m="c60">C₆₀</button></div>
+  <canvas id="kv" height="300" style="touch-action:none;cursor:grab"></canvas>
+  <div class="note">Drag to rotate. It spins on its own when you let go.</div>
+  <div class="sect" id="kHead"></div>
+  <div class="card" id="kFacts"></div>
+  <div class="sect">Why</div>
+  <div class="card"><div class="row" style="display:block" id="kWhy"></div></div>
+</section>
+
+<!-- QUIZ -->
+<section class="page" id="p-quiz">
+  <div class="sect" id="qProg"></div>
+  <div class="card"><div class="row" style="display:block;font-weight:600" id="qText"></div></div>
+  <div class="sect"></div>
+  <div class="card" id="qOpts"></div>
+  <div class="note" id="qExp"></div>
+  <button class="btn" id="qNext" style="display:none">Next</button>
+</section>
+
+<nav id="nav">
+  <button class="on" data-p="circuits"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Circuits</button>
+  <button data-p="moles"><svg viewBox="0 0 24 24"><path d="M9 2v6L4 19a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L15 8V2M8 2h8M7 14h10"/></svg>Moles</button>
+  <button data-p="particles"><svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="16" cy="6" r="2.5"/><circle cx="12" cy="15" r="2.5"/><circle cx="18" cy="17" r="2"/><circle cx="6" cy="18" r="2"/></svg>Particles</button>
+  <button data-p="carbon"><svg viewBox="0 0 24 24"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><circle cx="12" cy="12" r="2.2"/></svg>Carbon</button>
+  <button data-p="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Quiz</button>
+</nav>
+
+<script>
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt=(x,d=2)=>{if(!isFinite(x))return '–';const r=+x.toPrecision(4);return Math.abs(r)>=1e4||Math.abs(r)<1e-3&&r!==0?r.toExponential(2):String(+r.toFixed(d))};
+
+/* ---------- navigation ---------- */
+const titles={circuits:["Circuits","Ohm's law, series and parallel"],moles:["Moles","Mass, Mr and concentration"],particles:["Particles","Particle model and changes of state"],carbon:["Carbon","Diamond, graphite, graphene and fullerenes"],quiz:["Quiz","GCSE physics and chemistry"]};
+let page='circuits';
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;page=b.dataset.p;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+page));
+  $('title').textContent=titles[page][0];$('subtitle').textContent=titles[page][1];scrollTo(0,0);sizeCanvases();};
+function seg(id,cb){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.m)}}
+
+/* ---------- canvases (sized for device pixel ratio, capped for weak laptops) ---------- */
+const DPR=Math.min(window.devicePixelRatio||1,2);
+function fit(c){const w=c.clientWidth,h=+c.getAttribute('height');if(!w)return;c.width=w*DPR;c.height=h*DPR;c.style.height=h+'px';c.getContext('2d').setTransform(DPR,0,0,DPR,0,0)}
+function sizeCanvases(){fit($('cv'));fit($('pv'));fit($('kv'));initParticles()}
+addEventListener('resize',sizeCanvases);
+
+/* ---------- circuits ---------- */
+let cMode='series';seg('cMode',m=>{cMode=m;calcCircuit()});
+let C={};
+function calcCircuit(){
+  const V=+$('V').value,R1=+$('R1').value,R2=+$('R2').value;
+  $('vV').textContent=V.toFixed(1)+' V';$('vR1').textContent=R1+' Ω';$('vR2').textContent=R2+' Ω';
+  let Rt,I,I1,I2,V1,V2;
+  if(cMode==='series'){Rt=R1+R2;I=V/Rt;I1=I2=I;V1=I*R1;V2=I*R2}
+  else{Rt=1/(1/R1+1/R2);I=V/Rt;V1=V2=V;I1=V/R1;I2=V/R2}
+  C={V,R1,R2,Rt,I,I1,I2,V1,V2};
+  const rows=[["Total resistance",fmt(Rt)+" Ω"],["Total current",fmt(I,3)+" A"],["R1: current, p.d.",fmt(I1,3)+" A, "+fmt(V1)+" V"],["R2: current, p.d.",fmt(I2,3)+" A, "+fmt(V2)+" V"],["Total power (P = IV)",fmt(I*V)+" W"]];
+  $('cOut').innerHTML=rows.map(r=>`<div class="row"><label>${r[0]}</label><span class="val">${r[1]}</span></div>`).join('');
+  $('cNote').textContent=cMode==='series'
+    ?`Series: same current everywhere. R total = R1 + R2 = ${R1} + ${R2} = ${Rt} Ω. The p.d. is shared: ${fmt(V1)} V + ${fmt(V2)} V = ${V} V.`
+    :`Parallel: same p.d. across each branch. Currents add: ${fmt(I1,3)} + ${fmt(I2,3)} = ${fmt(I,3)} A. R total is less than the smallest resistor.`;
+  if(cMode==='series'){
+    $('cWhyHead').textContent='Working it out: series';
+    $('cWhy').innerHTML=`There's only one path, so the current has to get through <b>both</b> resistors, one after the other.<br><br>R<sub>total</sub> = R1 + R2<br>= ${R1} + ${R2}<br>= <b>${fmt(Rt)} Ω</b><br><br>I = V ÷ R<sub>total</sub> = ${V} ÷ ${fmt(Rt)} = <b>${fmt(I,3)} A</b>`;
+    $('cTip').textContent='Adding resistors in series always makes the total bigger. There are more obstacles on the one path.';
+  }else{
+    $('cWhyHead').textContent='Why it’s 1/R in parallel';
+    $('cWhy').innerHTML=`<b>Step 1.</b> Each branch is connected straight across the battery, so each gets the full ${V} V.<br>I1 = V ÷ R1 = ${V} ÷ ${R1} = ${fmt(I1,3)} A<br>I2 = V ÷ R2 = ${V} ÷ ${R2} = ${fmt(I2,3)} A<br><br>
+<b>Step 2.</b> The currents add up: I = I1 + I2 = V/R1 + V/R2<br><br>
+<b>Step 3.</b> For the whole circuit, I = V ÷ R<sub>total</sub>. So V/R<sub>total</sub> = V/R1 + V/R2.<br>Divide every term by V and you get:<br><b>1/R<sub>total</sub> = 1/R1 + 1/R2</b><br>That's where the 1/ comes from. It's just the currents adding up.<br><br>
+<b>Step 4. Put the numbers in:</b><br>1/R<sub>total</sub> = 1/${R1} + 1/${R2}<br>= ${fmt(1/R1,4)} + ${fmt(1/R2,4)}<br>= ${fmt(1/R1+1/R2,4)}<br><br>
+<b>Step 5. Flip it</b> (the step people forget):<br>R<sub>total</sub> = 1 ÷ ${fmt(1/R1+1/R2,4)} = <b>${fmt(Rt)} Ω</b>`;
+    $('cTip').textContent=`Think of lanes on a road. Adding a second lane lets more cars through, even if it's a slow lane. A new branch is a new path, so the total resistance goes DOWN, and it's always smaller than the smallest resistor (${Math.min(R1,R2)} Ω here). Some exam boards (like AQA) only want you to explain this, not calculate it, so check with your teacher.`;
+  }
+}
+['V','R1','R2'].forEach(id=>$(id).oninput=calcCircuit);
+let dots=0;
+function drawCircuit(t){
+  const c=$('cv'),g=c.getContext('2d'),W=c.clientWidth,H=230;g.clearRect(0,0,W,H);
+  const fg=css('--text'),sub=css('--sub'),blue=css('--blue'),orange=css('--orange');
+  g.lineWidth=2.5;g.strokeStyle=fg;g.fillStyle=fg;g.font='13px -apple-system,Segoe UI,sans-serif';g.textAlign='center';
+  const L=40,R=W-40,T=40,B=H-40,mid=W/2;
+  // path points for current loop
+  let paths=[];
+  if(cMode==='series'){
+    paths=[[[L,B],[L,T],[R,T],[R,B],[L,B]]];
+  }else{
+    const y1=T,y2=(T+B)/2+10;
+    paths=[[[L,B],[L,y1],[R,y1],[R,B],[L,B]],[[L,B],[L,y2],[R,y2],[R,B],[L,B]]];
+  }
+  paths.forEach(p=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()});
+  // battery on bottom wire
+  g.fillStyle=css('--card');g.fillRect(mid-14,B-14,28,28);g.fillStyle=fg;
+  g.fillRect(mid-8,B-14,3,28);g.fillRect(mid+5,B-8,3,16);
+  g.fillText(C.V.toFixed(1)+' V',mid,B+26);
+  // resistors
+  function res(x,y,label,i){g.fillStyle=css('--card');g.fillRect(x-28,y-10,56,20);g.strokeRect(x-28,y-10,56,20);g.fillStyle=fg;g.fillText(label,x,y-16);g.fillStyle=sub;g.fillText(fmt(i,3)+' A',x,y+28);g.fillStyle=fg}
+  if(cMode==='series'){res(W*0.35,T,'R1 '+C.R1+' Ω',C.I1);res(W*0.65,T,'R2 '+C.R2+' Ω',C.I2)}
+  else{res(mid,T,'R1 '+C.R1+' Ω',C.I1);res(mid,(T+B)/2+10,'R2 '+C.R2+' Ω',C.I2)}
+  // moving charges (speed proportional to current)
+  const currents=cMode==='series'?[C.I]:[C.I1,C.I2];
+  paths.forEach((p,k)=>{
+    let segs=[],len=0;for(let i=0;i<p.length-1;i++){const d=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]);segs.push([p[i],p[i+1],d]);len+=d}
+    const n=Math.floor(len/28),off=(t*0.06*Math.min(currents[k],4))%28;
+    g.fillStyle=k?orange:blue;
+    for(let j=0;j<n;j++){let s=(j*28+off)%len;for(const [a,b,d] of segs){if(s<=d){const f=s/d;g.beginPath();g.arc(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,3,0,7);g.fill();break}s-=d}}
+  });
+}
+
+/* ---------- moles ---------- */
+const subs=[["Water H₂O",18],["Carbon dioxide CO₂",44],["Sodium chloride NaCl",58.5],["Calcium carbonate CaCO₃",100],["Sulfuric acid H₂SO₄",98],["Sodium hydroxide NaOH",40],["Hydrochloric acid HCl",36.5],["Magnesium Mg",24],["Oxygen O₂",32],["Methane CH₄",16],["Copper sulfate CuSO₄",159.5],["Custom…",""]];
+$('sub').innerHTML=subs.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
+$('Mr').value=18;
+$('sub').onchange=()=>{const s=subs[$('sub').value];$('Mr').value=s[1];last=['Mr',last[0]];solveMass()};
+seg('mMode',m=>{$('mMass').style.display=m==='mass'?'':'none';$('mConc').style.display=m==='conc'?'':'none';m==='mass'?solveMass():solveConc()});
+let last=['Mr','mass'];
+function track(arr,id){if(arr[0]!==id){arr[1]=arr[0];arr[0]=id}}
+['Mr','mass','mol'].forEach(id=>$(id).oninput=()=>{track(last,id);solveMass()});
+function solveMass(){
+  const v={Mr:parseFloat($('Mr').value),mass:parseFloat($('mass').value),mol:parseFloat($('mol').value)};
+  const known=last.filter(k=>isFinite(v[k]));
+  if(known.length<2){$('mWork').textContent='Enter two values.';return}
+  const unk=['Mr','mass','mol'].find(k=>!known.includes(k));
+  let w;
+  if(unk==='mol'){v.mol=v.mass/v.Mr;$('mol').value=fmt(v.mol,4);w=`moles = mass ÷ Mr\n= ${v.mass} ÷ ${v.Mr}\n= ${fmt(v.mol,4)} mol`}
+  else if(unk==='mass'){v.mass=v.mol*v.Mr;$('mass').value=fmt(v.mass,3);w=`mass = moles × Mr\n= ${v.mol} × ${v.Mr}\n= ${fmt(v.mass,3)} g`}
+  else{v.Mr=v.mass/v.mol;$('Mr').value=fmt(v.Mr,2);w=`Mr = mass ÷ moles\n= ${v.mass} ÷ ${v.mol}\n= ${fmt(v.Mr,2)} g/mol`}
+  $('mWork').innerText=w;
+}
+let lastC=['cn','cvol'];
+['cn','cvol','cc'].forEach(id=>$(id).oninput=()=>{track(lastC,id);solveConc()});
+function solveConc(){
+  const v={cn:parseFloat($('cn').value),cvol:parseFloat($('cvol').value),cc:parseFloat($('cc').value)};
+  const known=lastC.filter(k=>isFinite(v[k]));
+  if(known.length<2){$('mWork').textContent='Enter two values.';return}
+  const unk=['cn','cvol','cc'].find(k=>!known.includes(k)),dm=v.cvol/1000;let w;
+  if(unk==='cc'){v.cc=v.cn/dm;$('cc').value=fmt(v.cc,4);w=`volume = ${v.cvol} ÷ 1000 = ${dm} dm³\nconcentration = moles ÷ volume\n= ${v.cn} ÷ ${dm}\n= ${fmt(v.cc,4)} mol/dm³`}
+  else if(unk==='cn'){v.cn=v.cc*dm;$('cn').value=fmt(v.cn,4);w=`volume = ${v.cvol} ÷ 1000 = ${dm} dm³\nmoles = concentration × volume\n= ${v.cc} × ${dm}\n= ${fmt(v.cn,4)} mol`}
+  else{const d=v.cn/v.cc;$('cvol').value=fmt(d*1000,4);w=`volume = moles ÷ concentration\n= ${v.cn} ÷ ${v.cc}\n= ${fmt(d,4)} dm³ = ${fmt(d*1000,4)} cm³`}
+  $('mWork').innerText=w;
+}
+
+/* ---------- particles ---------- */
+let P=[];
+function initParticles(){
+  const W=$('pv').clientWidth||300,H=260,cols=8,rows=5,sp=26,x0=W/2-(cols-1)*sp/2,y0=H/2-(rows-1)*sp/2;P=[];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)P.push({hx:x0+c*sp,hy:y0+r*sp,x:x0+c*sp,y:y0+r*sp,vx:Math.random()-.5,vy:Math.random()-.5});
+}
+function stateOf(T){return T<=0?'Solid':T<100?'Liquid':'Gas'}
+function updParticleText(){
+  const T=+$('T').value,s=stateOf(T);$('vT').textContent=T+' °C';$('state').textContent=s;
+  $('pNote').textContent={Solid:'Solid: particles vibrate about fixed positions in a regular pattern. Heating makes them vibrate more until they break free at the melting point (0 °C).',
+    Liquid:'Liquid: particles are still close together but can move past each other. More energy means faster movement. At 100 °C they have enough energy to escape as a gas.',
+    Gas:'Gas: particles are far apart and move quickly in random directions. Hotter gas means faster particles and more collisions with the walls, so higher pressure.'}[s];
+}
+$('T').oninput=updParticleText;
+function drawParticles(){
+  const c=$('pv'),g=c.getContext('2d'),W=c.clientWidth,H=260,T=+$('T').value,s=stateOf(T);
+  g.clearRect(0,0,W,H);g.strokeStyle=css('--sep');g.lineWidth=2;g.strokeRect(6,6,W-12,H-12);
+  const speed=Math.max(.2,(T+60)/40),r=10;
+  for(const p of P){
+    if(s==='Solid'){p.x=p.hx+(Math.random()-.5)*speed*1.5;p.y=p.hy+(Math.random()-.5)*speed*1.5;}
+    else{
+      p.x+=p.vx*speed;p.y+=p.vy*speed;
+      if(s==='Liquid'){p.vy+=.02;const floor=H-14-r;if(p.y>floor){p.y=floor;p.vy*=-.5}if(p.y<H*0.42){p.vy+=.08}}
+      if(p.x<12+r||p.x>W-12-r){p.vx*=-1;p.x=Math.max(12+r,Math.min(W-12-r,p.x))}
+      if(p.y<12+r||p.y>H-12-r){p.vy*=-1;p.y=Math.max(12+r,Math.min(H-12-r,p.y))}
+      const m=Math.hypot(p.vx,p.vy)||1;if(s==='Gas'){p.vx/=m;p.vy/=m}else{p.vx*=.99;p.vy*=.99;if(m<.3){p.vx+=(Math.random()-.5)*.4;p.vy+=(Math.random()-.5)*.4}}
+    }
+    g.beginPath();g.arc(p.x,p.y,r,0,7);g.fillStyle=s==='Solid'?css('--blue'):s==='Liquid'?css('--green'):css('--orange');g.fill();
+  }
+}
+let prevState='Liquid';
+function stateChanged(){const s=stateOf(+$('T').value);if(s!==prevState){if(prevState==='Solid')P.forEach(p=>{p.vx=Math.random()-.5;p.vy=Math.random()-.5});prevState=s}}
+
+
+/* ---------- carbon structures (own tiny 3D engine: rotate, project, depth-sort) ---------- */
+const PHI=(1+Math.sqrt(5))/2;
+function bondsByDistance(atoms,len,tol=0.08){const b=[];for(let i=0;i<atoms.length;i++)for(let j=i+1;j<atoms.length;j++){const a=atoms[i],c=atoms[j];if(a.layer!==c.layer&&a.layer!==undefined)continue;const d=Math.hypot(a.x-c.x,a.y-c.y,a.z-c.z);if(Math.abs(d-len)<tol*len)b.push([i,j])}return b}
+function centre(atoms){const n=atoms.length,cx=atoms.reduce((s,a)=>s+a.x,0)/n,cy=atoms.reduce((s,a)=>s+a.y,0)/n,cz=atoms.reduce((s,a)=>s+a.z,0)/n;atoms.forEach(a=>{a.x-=cx;a.y-=cy;a.z-=cz});const r=Math.max(...atoms.map(a=>Math.hypot(a.x,a.y,a.z)));atoms.forEach(a=>{a.x/=r;a.y/=r;a.z/=r});return atoms}
+function makeDiamond(){const fcc=[[0,0,0],[0,.5,.5],[.5,0,.5],[.5,.5,0]],at=[];
+  for(let i=-1;i<3;i++)for(let j=-1;j<3;j++)for(let k=-1;k<3;k++)for(const f of fcc)for(const o of [0,.25]){const p=[f[0]+i+o,f[1]+j+o,f[2]+k+o];if(p.every(v=>v>=-1e-6&&v<=1.5+1e-6))at.push({x:p[0],y:p[1],z:p[2]})}
+  const b=bondsByDistance(at,Math.sqrt(3)/4);return{atoms:centre(at),bonds:b,weak:[]}}
+function honeycomb(R,dx=0,dy=0){const at=[],a1=[Math.sqrt(3),0],a2=[Math.sqrt(3)/2,1.5];
+  for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++)for(const bs of [[0,0],[0,1]]){const x=i*a1[0]+j*a2[0]+bs[0]+dx,y=i*a1[1]+j*a2[1]+bs[1]+dy;if(Math.hypot(x,y)<=R)at.push([x,y])}return at}
+function makeLayers(n,R){const at=[];for(let L=0;L<n;L++){const sh=L%2?1:0;honeycomb(R,0,sh).forEach(([x,y])=>at.push({x,y:(L-(n-1)/2)*2.36,z:y,layer:L}))}
+  // honeycomb gives in-plane [x,y]; we lay each sheet flat in x–z and stack sheets along y
+const bonds=bondsByDistance(at,1);const weak=[];
+  if(n>1)for(let i=0;i<at.length;i++)for(let j=0;j<at.length;j++){const a=at[i],c=at[j];if(c.layer===a.layer+1&&Math.hypot(a.x-c.x,a.z-c.z)<0.05)weak.push([i,j])}
+  return{atoms:centre(at),bonds,weak}}
+function makeC60(){const base=[[0,1,3*PHI],[1,2+PHI,2*PHI],[PHI,2,2*PHI+1]],at=[],seen=new Set();
+  for(const v of base)for(const sx of [1,-1])for(const sy of [1,-1])for(const sz of [1,-1]){const p=[v[0]*sx,v[1]*sy,v[2]*sz];for(const c of [[0,1,2],[1,2,0],[2,0,1]]){const q=[p[c[0]],p[c[1]],p[c[2]]],key=q.map(t=>t.toFixed(3)).join();if(!seen.has(key)){seen.add(key);at.push({x:q[0],y:q[1],z:q[2]})}}}
+  const b=bondsByDistance(at,2);return{atoms:centre(at),bonds:b,weak:[]}}
+const MODELS={diamond:makeDiamond(),graphite:makeLayers(3,3.2),graphene:makeLayers(1,4.6),c60:makeC60()};
+const INFO={
+ diamond:{head:"Diamond · giant covalent structure",facts:[["Bonds per carbon","4 covalent"],["Conducts electricity?","No"],["Hard or soft?","Very hard"],["Melting point","Very high"],["Used for","Cutting tools, drill tips"]],
+  why:"Every carbon atom makes <b>4 strong covalent bonds</b> to other carbon atoms in a rigid 3D network. To scratch or melt it you'd have to break loads of strong covalent bonds, so it's <b>very hard</b> with a <b>very high melting point</b>.<br><br>All 4 outer electrons of each carbon are used in bonds, so there are <b>no free (delocalised) electrons</b> to carry charge. That's why it <b>doesn't conduct</b>."},
+ graphite:{head:"Graphite · giant covalent, in layers",facts:[["Bonds per carbon","3 covalent"],["Conducts electricity?","Yes"],["Hard or soft?","Soft and slippery"],["Melting point","Very high"],["Used for","Pencils, lubricants, electrodes"]],
+  why:"Each carbon makes only <b>3 covalent bonds</b>, forming <b>layers of hexagonal rings</b>. The dashed lines show the <b>weak forces between layers</b>. They're weak, so the layers <b>slide over each other</b>, which makes graphite <b>soft and slippery</b>.<br><br>The 4th outer electron of each carbon isn't in a bond. It becomes <b>delocalised</b> and can move along the layers, so graphite <b>conducts electricity</b>. The melting point is still very high because the covalent bonds inside each layer are strong."},
+ graphene:{head:"Graphene · a single layer of graphite",facts:[["Thickness","One atom"],["Bonds per carbon","3 covalent"],["Conducts electricity?","Yes, very well"],["Strength","Extremely strong"],["Used for","Electronics, composites"]],
+  why:"Graphene is <b>one layer of graphite</b>: hexagonal rings, each carbon with <b>3 covalent bonds</b>. Those strong bonds make it <b>very strong</b> for something one atom thick.<br><br>Like graphite, each carbon has one <b>delocalised electron</b>, so it <b>conducts electricity</b>. With no other layers to slide, it isn't slippery like graphite."},
+ c60:{head:"Buckminsterfullerene (C₆₀) · a fullerene",facts:[["Formula","C₆₀"],["Shape","Hollow sphere"],["Rings","Hexagons and pentagons"],["Hard or soft?","Soft, slippery"],["Used for","Lubricants, drug delivery, catalysts"]],
+  why:"Fullerenes are <b>hollow molecules</b> of carbon atoms in rings of <b>6 (and 5 or 7)</b>. C₆₀ has 60 atoms in hexagons and pentagons, like a football.<br><br>It's a <b>simple molecule</b>: strong covalent bonds inside each ball, but only <b>weak intermolecular forces between</b> the balls. Little energy separates them, so C₆₀ is <b>soft and slippery</b> with a much <b>lower melting point</b> than diamond or graphite. It's useful as a lubricant and for carrying drugs inside the cage. <b>Carbon nanotubes</b> are fullerenes rolled into cylinders. They're very strong and conduct electricity."}
+};
+let kMode='diamond',rotX=-0.5,rotY=0.6,dragging=false,lastPX=0,lastPY=0,idleT=0;
+function showCarbon(){const i=INFO[kMode];$('kHead').textContent=i.head;
+  $('kFacts').innerHTML=i.facts.map(f=>`<div class="row"><label>${f[0]}</label><span class="val">${f[1]}</span></div>`).join('');$('kWhy').innerHTML=i.why}
+seg('kMode',m=>{kMode=m;showCarbon()});
+const kv=$('kv');
+kv.addEventListener('pointerdown',e=>{dragging=true;lastPX=e.clientX;lastPY=e.clientY;kv.setPointerCapture(e.pointerId);kv.style.cursor='grabbing'});
+kv.addEventListener('pointermove',e=>{if(!dragging)return;rotY+=(e.clientX-lastPX)*0.01;rotX+=(e.clientY-lastPY)*0.01;rotX=Math.max(-1.5,Math.min(1.5,rotX));lastPX=e.clientX;lastPY=e.clientY});
+['pointerup','pointercancel'].forEach(t=>kv.addEventListener(t,()=>{dragging=false;kv.style.cursor='grab';idleT=performance.now()}));
+function drawCarbon(t){
+  if(!dragging&&t-idleT>1200)rotY+=0.008;
+  const g=kv.getContext('2d'),W=kv.clientWidth,H=300,M=MODELS[kMode];g.clearRect(0,0,W,H);
+  const cy=Math.cos(rotY),sy=Math.sin(rotY),cx=Math.cos(rotX),sx=Math.sin(rotX),S=Math.min(W,H)*0.4;
+  // rotate around Y then X, then perspective-project
+  const P=M.atoms.map(a=>{const x1=a.x*cy+a.z*sy,z1=-a.x*sy+a.z*cy,y2=a.y*cx-z1*sx,z2=a.y*sx+z1*cx,k=3/(3+z2);return{x:W/2+x1*S*k,y:H/2+y2*S*k,z:z2,k}});
+  g.lineCap='round';
+  g.setLineDash([4,5]);g.strokeStyle=css('--orange');g.lineWidth=1.5;
+  for(const [i,j] of M.weak){g.beginPath();g.moveTo(P[i].x,P[i].y);g.lineTo(P[j].x,P[j].y);g.stroke()}
+  g.setLineDash([]);g.strokeStyle=css('--sub');
+  for(const [i,j] of M.bonds){g.lineWidth=2.5*(P[i].k+P[j].k)/2;g.beginPath();g.moveTo(P[i].x,P[i].y);g.lineTo(P[j].x,P[j].y);g.stroke()}
+  // painter's algorithm: draw far atoms first
+  const order=P.map((p,i)=>i).sort((a,b)=>P[b].z-P[a].z);
+  const r0=kMode==='c60'?7:kMode==='diamond'?6.5:5.5;
+  for(const i of order){const p=P[i],r=r0*p.k,gr=g.createRadialGradient(p.x-r/3,p.y-r/3,r/5,p.x,p.y,r);
+    gr.addColorStop(0,'#8e8e93');gr.addColorStop(1,'#1c1c1e');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill()}
+}
+
+/* ---------- quiz ---------- */
+const Q=[
+["What is the equation linking potential difference, current and resistance?",["V = I × R","V = I ÷ R","V = R ÷ I","V = I + R"],0,"Ohm's law: V = IR. Rearranged: I = V/R and R = V/I."],
+["In a series circuit, the current is…",["the same everywhere","shared between components","biggest at the battery","zero at the resistors"],0,"There's only one path, so the same current flows through every component."],
+["Why does adding a resistor in parallel LOWER the total resistance?",["It adds another path for the current","It adds more voltage","The resistors cancel out","The current gets smaller"],0,"Another branch means more total current for the same p.d. R = V ÷ I, so a bigger I means a smaller R."],
+["Two 10 Ω resistors in parallel have a total resistance of…",["5 Ω","10 Ω","20 Ω","100 Ω"],0,"1/R = 1/10 + 1/10 = 2/10, so R = 5 Ω. Parallel total is always less than the smallest resistor."],
+["What is the unit of charge?",["Coulomb (C)","Ampere (A)","Volt (V)","Ohm (Ω)"],0,"Charge Q = I × t, measured in coulombs."],
+["Power can be calculated with…",["P = I × V","P = V ÷ I","P = I ÷ V","P = R ÷ V"],0,"P = IV, and also P = I²R."],
+["The density equation is…",["ρ = m ÷ V","ρ = V ÷ m","ρ = m × V","ρ = m − V"],0,"Density = mass ÷ volume, in kg/m³."],
+["Kinetic energy is given by…",["½mv²","mgh","mv","½mv"],0,"Ek = ½ × mass × speed². Gravitational potential energy is mgh."],
+["How many moles are in 36 g of water (Mr = 18)?",["2 mol","0.5 mol","18 mol","648 mol"],0,"moles = mass ÷ Mr = 36 ÷ 18 = 2 mol."],
+["What is the relative formula mass (Mr) of CO₂? (C = 12, O = 16)",["44","28","32","40"],0,"12 + 16 + 16 = 44."],
+["0.5 mol dissolved in 250 cm³ gives a concentration of…",["2 mol/dm³","0.125 mol/dm³","125 mol/dm³","0.5 mol/dm³"],0,"250 cm³ = 0.25 dm³. 0.5 ÷ 0.25 = 2 mol/dm³."],
+["Group 1 metals get more reactive going down the group because…",["the outer electron is further from the nucleus","they have more protons","they gain electrons more easily","they have more outer electrons"],0,"The outer electron is further away and more shielded, so it's lost more easily."],
+["What is the pH of a neutral solution?",["7","0","1","14"],0,"Below 7 is acidic, above 7 is alkaline."],
+["Acid + metal carbonate produces…",["salt + water + carbon dioxide","salt + hydrogen","salt + water","only salt"],0,"For example: HCl + CaCO₃ → CaCl₂ + H₂O + CO₂."],
+["What happens to particles when a substance melts?",["They gain energy and can move past each other","They lose energy","They get bigger","They stop moving"],0,"Energy breaks the forces holding them in fixed positions. The particles themselves don't change size."],
+["Ionic bonding happens between…",["a metal and a non-metal","two non-metals","two metals","noble gases"],0,"Metals lose electrons and non-metals gain them, forming oppositely charged ions."],
+["Why does diamond NOT conduct electricity?",["It has no delocalised electrons","Its bonds are too weak","It is a metal","Its atoms are too far apart"],0,"All 4 outer electrons of each carbon are used in covalent bonds, so none are free to move."],
+["Why is graphite soft and slippery?",["Weak forces between layers let them slide","It has no covalent bonds","It is made of small molecules","Its atoms are ionic"],0,"Layers are held by weak forces, so they slide. Inside each layer the covalent bonds are strong."],
+["How many covalent bonds does each carbon make in graphite?",["3","4","2","1"],0,"3 bonds. The 4th electron is delocalised, which is why graphite conducts."],
+["Graphene is…",["a single layer of graphite","a type of diamond","a hollow sphere of carbon","a metal"],0,"One atom thick, very strong, and it conducts electricity."],
+["Why does C₆₀ have a lower melting point than diamond?",["Weak intermolecular forces between molecules","It has no covalent bonds","It's ionic","It has more atoms"],0,"C₆₀ is a simple molecule. Melting only overcomes weak forces between the balls, not covalent bonds."],
+["Why does diamond have a very high melting point?",["Lots of strong covalent bonds must be broken","Weak intermolecular forces","Delocalised electrons","It's a small molecule"],0,"Giant covalent structure: melting means breaking many strong covalent bonds."],
+["The speed of a wave is given by…",["v = f × λ","v = f ÷ λ","v = λ ÷ f","v = f + λ"],0,"Wave speed = frequency × wavelength."]
+];
+let order=[],qi=0,score=0;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function startQuiz(){order=shuffle(Q.map((_,i)=>i));qi=0;score=0;showQ()}
+function showQ(){
+  if(qi>=order.length){$('qProg').textContent='Finished';$('qText').textContent=`You scored ${score} out of ${order.length}.`;$('qOpts').innerHTML='';$('qExp').textContent=score/order.length>=.7?'Strong work. Try again to beat it.':'Have another go. Every attempt shuffles the questions.';$('qNext').textContent='Start again';$('qNext').style.display='block';$('qNext').onclick=startQuiz;return}
+  const [q,opts,ans,exp]=Q[order[qi]];
+  $('qProg').textContent=`Question ${qi+1} of ${order.length} · Score ${score}`;$('qText').textContent=q;$('qExp').textContent='';$('qNext').style.display='none';
+  const idx=shuffle(opts.map((_,i)=>i));
+  $('qOpts').innerHTML=idx.map(i=>`<button class="opt" data-i="${i}">${opts[i]}</button>`).join('');
+  $('qOpts').onclick=e=>{const b=e.target.closest('.opt');if(!b||$('qOpts').dataset.done==='1')return;$('qOpts').dataset.done='1';
+    const ok=+b.dataset.i===ans;if(ok)score++;b.classList.add(ok?'right':'wrong');
+    $('qOpts').querySelector(`[data-i="${ans}"]`).classList.add('right');
+    $('qExp').textContent=(ok?'Correct. ':'Not quite. ')+exp;$('qNext').textContent='Next';$('qNext').style.display='block';$('qNext').onclick=()=>{qi++;showQ()}};
+  $('qOpts').dataset.done='0';
+}
+
+/* ---------- loop: only animates the visible page, ~30fps to stay light ---------- */
+let lastT=0;
+function loop(t){requestAnimationFrame(loop);if(document.hidden||t-lastT<33)return;lastT=t;
+  if(page==='circuits')drawCircuit(t);else if(page==='carbon')drawCarbon(t);else if(page==='particles'){stateChanged();drawParticles()}}
+sizeCanvases();calcCircuit();solveMass();updParticleText();showCarbon();startQuiz();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
